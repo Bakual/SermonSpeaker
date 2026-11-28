@@ -9,9 +9,6 @@
 
 namespace Sermonspeaker\Component\Sermonspeaker\Administrator\Field;
 
-use JFactory;
-use Joomla\CMS\Form\Field\ListField;
-use Joomla\CMS\Form\Field\TextField;
 use Joomla\CMS\Form\FormField;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\Component\Media\Administrator\Model\MediaModel;
