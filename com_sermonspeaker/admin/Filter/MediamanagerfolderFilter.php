@@ -46,6 +46,19 @@ class MediamanagerfolderFilter implements FormFilterInterface
 
 		if (is_array($value))
 		{
+			// Hack for supporting old legacy path, taking from the legacy field but storing in regular field.
+			$name = (string) $element['name'];
+
+			if (($name == 'path_audio') && ($input->get('path_mode_audio', 0) == 4))
+			{
+				return $input->get('path_audio_legacy', 'images');
+			}
+			if (($name == 'path_video') && ($input->get('path_mode_video', 0) == 4))
+			{
+				return $input->get('path_video_legacy', 'images');
+			}
+			// End Hack
+
 			$value = implode('', $value);
 		}
 

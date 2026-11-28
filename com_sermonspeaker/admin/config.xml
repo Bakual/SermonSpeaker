@@ -374,6 +374,7 @@
 			description="COM_SERMONSPEAKER_FIELD_PATH_AUDIO_DESC"
 			filter="mediamanagerfolder"
 			default="local-images:/"
+			showon="path_mode_audio:0"
 		/>
 
 		<field
@@ -383,6 +384,7 @@
 			description="COM_SERMONSPEAKER_FIELD_PATH_VIDEO_DESC"
 			filter="mediamanagerfolder"
 			default="local-images:/"
+			showon="path_mode_video:0"
 		/>
 
 		<field
@@ -469,6 +471,14 @@
 		</field>
 
 		<field
+			name="path_audio_legacy"
+			type="text"
+			label="COM_SERMONSPEAKER_FIELD_PATH_AUDIO_LABEL"
+			default="images"
+			showon="path_mode_audio:4"
+		/>
+
+		<field
 			name="path_mode_video"
 			type="list"
 			label="COM_SERMONSPEAKER_FIELD_PATH_MODE_VIDEO_LABEL"
@@ -480,6 +490,14 @@
 			<option value="3">COM_SERMONSPEAKER_FIELD_PATH_MODE_EXTERNAL</option>
 			<option value="4">COM_SERMONSPEAKER_FIELD_PATH_MODE_LOCAL</option>
 		</field>
+
+		<field
+			name="path_video_legacy"
+			type="text"
+			label="COM_SERMONSPEAKER_FIELD_PATH_VIDEO_LABEL"
+			default="images"
+			showon="path_mode_video:4"
+		/>
 
 		<field
 			name="s3_region"
