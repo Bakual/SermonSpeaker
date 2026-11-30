@@ -1,0 +1,42 @@
+name: Update updates.xml
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: SHA256 des Release-ZIPs berechnen
+        id: hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ github.event.release.tag_name }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "com_sermonspeaker.zip" --output package.zip
+          echo "sha256=$(sha256sum package.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: updates.xml anpassen
+        run: |
+          python3 .github/scripts/update_xml.py \
+            com_sermonspeaker/updates.xml \
+            "${{ github.event.release.tag_name }}" \
+            "${{ steps.hash.outputs.sha256 }}"
+
+      - name: Commit und Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add com_sermonspeaker/updates.xml
+          git diff --cached --quiet || git commit -m "Update updates.xml for ${{ github.event.release.tag_name }}"
+          git push
