@@ -88,13 +88,13 @@
 		<description>SermonSpeaker Component</description>
 		<element>com_sermonspeaker</element>
 		<type>component</type>
-		<version>7.1.4</version>
+		<version>7.1.5</version>
 		<client>administrator</client>
 		<changelogurl>https://www.sermonspeaker.net/update/com_sermonspeaker-changelog.xml</changelogurl>
-		<infourl title="SermonSpeaker Component 7.1.4">https://github.com/Bakual/SermonSpeaker/releases/tag/7.1.4</infourl>
+		<infourl title="SermonSpeaker Component 7.1.5">https://github.com/Bakual/SermonSpeaker/releases/tag/7.1.5</infourl>
 		<downloads>
 			<downloadurl type="full" format="zip">
-				https://github.com/Bakual/SermonSpeaker/releases/download/7.1.4/com_sermonspeaker.zip
+				https://github.com/Bakual/SermonSpeaker/releases/download/7.1.5/com_sermonspeaker.zip
 			</downloadurl>
 		</downloads>
 		<tags>
@@ -103,6 +103,6 @@
 		<maintainer>Thomas Hunziker</maintainer>
 		<maintainerurl>https://www.sermonspeaker.net/</maintainerurl>
 		<targetplatform name="joomla" version="6.[0123456789]"/>
-		<sha256>8f30e9c71e873d67f4e205c054c69928625cc74e6b1dca7da336b9422b9664cb</sha256>
+		<sha256>ab48d4b1e0d606e316de42245ea853be6122b67dd85a3a7c8c33f5d0d050554a</sha256>
 	</update>
 </updates>
