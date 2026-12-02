@@ -67,7 +67,15 @@ class Router extends RouterView
 
 	private const LIST_VIEWS = ['sermons', 'series', 'speakers'];
 
-	private const SIMPLE_VIEWS = ['frontendupload', 'serieform', 'speakerform', 'feed', 'sitemap', 'scripture', 'close'];
+	/** Menu item view => name of the category menu parameter */
+	private const CATID_PARAMS = [
+		'sermons'  => 'sermons_catid',
+		'feed'     => 'sermons_catid',
+		'series'   => 'series_catid',
+		'speakers' => 'speakers_catid',
+	];
+
+	private const SIMPLE_VIEWS = ['categories', 'frontendupload', 'serieform', 'speakerform', 'feed', 'sitemap', 'scripture', 'close'];
 
 	/** View => [list view of the menu item, category table, category section] */
 	private const CATEGORY_VIEWS = [
@@ -171,12 +179,22 @@ class Router extends RouterView
 			unset($query['view']);
 		}
 
-		if (empty($query['Itemid']) && ($itemId = $this->findCategoryMenuItem($query)))
+		$categoryItemId = empty($query['Itemid']) ? $this->findCategoryMenuItem($query) : null;
+
+		if ($categoryItemId)
 		{
-			$query['Itemid'] = $itemId;
+			$query['Itemid'] = $categoryItemId;
 		}
 
 		$query = parent::preprocess($query);
+
+		// MenuRules only keeps a given Itemid if it differs from the active one. Its lookup has
+		// a single entry per view (the category is a menu param, not part of the menu query),
+		// so it could replace our category match. Our match wins.
+		if ($categoryItemId)
+		{
+			$query['Itemid'] = $categoryItemId;
+		}
 
 		// MenuRules falls back to the home menu item if nothing fits. A URL below a menu item of
 		// another component can never be routed back to us, so pick one of our own menu items.
@@ -223,7 +241,7 @@ class Router extends RouterView
 		foreach ($this->siteMenu->getItems($attributes, $values) as $item)
 		{
 			$itemView = $item->query['view'] ?? '';
-			$filtered = (int) $item->getParams()->get('catid', 0) > 1;
+			$filtered = $this->getMenuCatid($item) > 1;
 
 			if ($itemView === $preferred)
 			{
@@ -288,13 +306,13 @@ class Router extends RouterView
 		$segments = null;
 
 		// List view on a menu item of the same view: the menu's category filter decides
-		if (in_array($view, self::LIST_VIEWS, true) && !empty($query['Itemid']))
+		if (isset(self::CATID_PARAMS[$view]) && !empty($query['Itemid']))
 		{
 			$menuItem = $this->siteMenu->getItem((int) $query['Itemid']);
 
 			if ($menuItem && ($menuItem->query['view'] ?? '') === $view)
 			{
-				$menuCatid  = (int) $menuItem->getParams()->get('catid', 0);
+				$menuCatid  = $this->getMenuCatid($menuItem);
 				$queryCatid = (int) ($query['catid'] ?? 0);
 
 				if ($menuCatid === $queryCatid || ($menuCatid < 2 && $queryCatid < 2))
@@ -523,6 +541,20 @@ class Router extends RouterView
 	}
 
 	/**
+	 * Category of a menu item. The parameter name depends on the view of the menu item.
+	 *
+	 * @param   object  $item  Menu item
+	 *
+	 * @return  integer  0 if the menu item has no category filter
+	 */
+	private function getMenuCatid($item): int
+	{
+		$param = self::CATID_PARAMS[$item->query['view'] ?? ''] ?? null;
+
+		return $param ? (int) $item->getParams()->get($param, 0) : 0;
+	}
+
+	/**
 	 * Segments must look like "12-alias". Pure numbers are years/months and not IDs.
 	 *
 	 * @param   string  $segment  Segment
@@ -573,7 +605,7 @@ class Router extends RouterView
 			{
 				if (($item->query['view'] ?? '') === $listView)
 				{
-					$byCat[(int) $item->getParams()->get('catid', 0)][] = $item->id;
+					$byCat[$this->getMenuCatid($item)][] = $item->id;
 				}
 			}
 
