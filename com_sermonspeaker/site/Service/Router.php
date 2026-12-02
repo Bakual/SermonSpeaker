@@ -9,156 +9,333 @@
 
 namespace Sermonspeaker\Component\Sermonspeaker\Site\Service;
 
-use Joomla\CMS\Component\Router\RouterBase;
-use Joomla\CMS\Factory;
+use Joomla\CMS\Application\SiteApplication;
+use Joomla\CMS\Categories\CategoryFactoryInterface;
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Component\Router\RouterView;
+use Joomla\CMS\Component\Router\RouterViewConfiguration;
+use Joomla\CMS\Component\Router\Rules\MenuRules;
+use Joomla\CMS\Component\Router\Rules\NomenuRules;
+use Joomla\CMS\Component\Router\Rules\StandardRules;
+use Joomla\CMS\Menu\AbstractMenu;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
 
 defined('_JEXEC') or die();
 
 /**
- * Routing class from com_sermonspeaker
+ * Routing class from com_sermonspeaker (RouterView based)
  *
- * @since  5.1.3
+ * Views:
+ *   sermons  -> sermon   (key id)
+ *   series   -> serie    (key id)
+ *   speakers -> speaker  (key id)
+ *   + simple views without key (frontendupload, serieform, ...)
+ *
+ * Everything the standard rules cannot express (archive, year, month, speaker layout,
+ * download tasks, legacy URLs) is handled in build()/parse() below.
+ *
+ * @since  6.0
  */
-class Router extends RouterBase
+class Router extends RouterView
 {
+	/** Task segment => task */
+	private const TASKS = [
+		'serie_download'      => 'serie.download',
+		'download'            => 'download',
+		'frontendupload_edit' => 'frontendupload.edit',
+		'frontendupload_add'  => 'frontendupload.add',
+		'serieform_edit'      => 'serieform.edit',
+		'serieform_add'       => 'serieform.add',
+		'speakerform_edit'    => 'speakerform.edit',
+		'speakerform_add'     => 'speakerform.add',
+	];
+
+	/** Tasks which stay in the query string */
+	private const EXCLUDED_TASKS = [
+		'frontendupload.add', 'frontendupload.edit',
+		'serieform.add', 'serieform.edit',
+		'speakerform.add', 'speakerform.edit',
+	];
+
+	/** Item view => table */
+	private const ID_VIEWS = [
+		'sermon'  => '#__sermon_sermons',
+		'serie'   => '#__sermon_series',
+		'speaker' => '#__sermon_speakers',
+	];
+
+	private const LIST_VIEWS = ['sermons', 'series', 'speakers'];
+
+	private const SIMPLE_VIEWS = ['frontendupload', 'serieform', 'speakerform', 'feed', 'sitemap', 'scripture', 'close'];
+
+	/** View => [list view of the menu item, category table, category section] */
+	private const CATEGORY_VIEWS = [
+		'sermons'  => ['sermons', '#__sermon_sermons', 'sermons'],
+		'sermon'   => ['sermons', '#__sermon_sermons', 'sermons'],
+		'series'   => ['series', '#__sermon_series', 'series'],
+		'serie'    => ['series', '#__sermon_series', 'series'],
+		'speakers' => ['speakers', '#__sermon_speakers', 'speakers'],
+		'speaker'  => ['speakers', '#__sermon_speakers', 'speakers'],
+	];
+
+	private DatabaseInterface $db;
+
+	private SiteApplication $siteApp;
+
+	private AbstractMenu $siteMenu;
+
+	private array $aliasCache = [];
+
+	private array $categoryMenuCache = [];
+
 	/**
-	 * Build the route for the com_sermonspeaker component
-	 *
-	 * @param array &$query An array of URL arguments
-	 *
-	 * @return  array  The URL arguments to use to assemble the subsequent URL.
-	 *
-	 * @throws \Exception
-	 * @since   5.1.2
+	 * @param   SiteApplication               $app              Application
+	 * @param   AbstractMenu                  $menu             Menu
+	 * @param   CategoryFactoryInterface|null $categoryFactory  Not used, but passed by the RouterFactory
+	 * @param   DatabaseInterface             $db               Database
 	 */
-	public function build(&$query)
+	public function __construct(SiteApplication $app, AbstractMenu $menu, ?CategoryFactoryInterface $categoryFactory, DatabaseInterface $db)
 	{
-		$segments = array();
-		$app      = Factory::getApplication();
-		$view     = '';
+		$this->db       = $db;
+		$this->siteApp  = $app;
+		$this->siteMenu = $menu;
 
-		// We need a menu item.  Either the one specified in the query, or the current active one if none specified
-		$menu = $app->getMenu();
+		foreach (array('sermons' => 'sermon', 'series' => 'serie', 'speakers' => 'speaker') as $list => $item)
+		{
+			$listView = new RouterViewConfiguration($list);
+			$this->registerView($listView);
 
-		if (empty($query['Itemid']))
-		{
-			$menuItem        = $menu->getActive();
-			$query['Itemid'] = $menuItem->id;
-		}
-		else
-		{
-			$menuItem = $menu->getItem($query['Itemid']);
+			$itemView = new RouterViewConfiguration($item);
+			$itemView->setKey('id')->setParent($listView);
+			$this->registerView($itemView);
 		}
 
-		// If there is a task, remove the view query if present.
-		if (isset($query['task']) && isset($query['view']))
+		foreach (self::SIMPLE_VIEWS as $name)
+		{
+			$this->registerView(new RouterViewConfiguration($name));
+		}
+
+		parent::__construct($app, $menu);
+
+		$this->attachRule(new MenuRules($this));
+		$this->attachRule(new StandardRules($this));
+		$this->attachRule(new NomenuRules($this));
+	}
+
+	/**
+	 * Segment/ID methods required by RouterView
+	 */
+	public function getSermonSegment($id, $query)
+	{
+		return $this->getAliasSegment(self::ID_VIEWS['sermon'], $id);
+	}
+
+	public function getSerieSegment($id, $query)
+	{
+		return $this->getAliasSegment(self::ID_VIEWS['serie'], $id);
+	}
+
+	public function getSpeakerSegment($id, $query)
+	{
+		return $this->getAliasSegment(self::ID_VIEWS['speaker'], $id);
+	}
+
+	public function getSermonId($segment, $query)
+	{
+		return $this->getIdFromSegment($segment);
+	}
+
+	public function getSerieId($segment, $query)
+	{
+		return $this->getIdFromSegment($segment);
+	}
+
+	public function getSpeakerId($segment, $query)
+	{
+		return $this->getIdFromSegment($segment);
+	}
+
+	/**
+	 * Find a menu item by category (menu param "catid") before the MenuRules run.
+	 *
+	 * @param   array  $query  Query
+	 *
+	 * @return  array
+	 */
+	public function preprocess($query)
+	{
+		// Tasks never have a view
+		if (isset($query['task']))
 		{
 			unset($query['view']);
 		}
 
-		// Calculate View
-		if (isset($query['view']))
+		if (empty($query['Itemid']) && ($itemId = $this->findCategoryMenuItem($query)))
 		{
-			$menuView = $menuItem->query['view'] ?? '';
-			$view     = $query['view'];
-			unset($query['view']);
+			$query['Itemid'] = $itemId;
+		}
 
-			// In Pagination, ID is set to 0 in some cases.
-			if (isset($query['id']) && $query['id'] === '0')
+		$query = parent::preprocess($query);
+
+		// MenuRules falls back to the home menu item if nothing fits. A URL below a menu item of
+		// another component can never be routed back to us, so pick one of our own menu items.
+		$item = empty($query['Itemid']) ? null : $this->siteMenu->getItem((int) $query['Itemid']);
+
+		if (!$item || $item->component !== 'com_sermonspeaker')
+		{
+			if ($itemId = $this->findFallbackMenuItem($query))
 			{
-				unset($query['id']);
+				$query['Itemid'] = $itemId;
 			}
+		}
 
-			// Check if menuitem matches the query
-			if (isset($query['id']))
+		return $query;
+	}
+
+	/**
+	 * Fallback: any menu item of this component, best match first:
+	 * list menu of the same kind (without category filter first), then a sermons menu
+	 * (without category filter first), then whatever exists.
+	 *
+	 * @param   array  $query  Query
+	 *
+	 * @return  integer|null
+	 */
+	private function findFallbackMenuItem(array $query): ?int
+	{
+		$view      = $query['view'] ?? '';
+		$preferred = self::CATEGORY_VIEWS[$view][0] ?? 'sermons';
+		$language  = $query['lang'] ?? '*';
+
+		$attributes = array('component_id');
+		$values     = array(ComponentHelper::getComponent('com_sermonspeaker')->id);
+
+		if ($language !== '*')
+		{
+			$attributes[] = 'language';
+			$values[]     = array($language, '*');
+		}
+
+		$best     = null;
+		$bestRank = 99;
+
+		foreach ($this->siteMenu->getItems($attributes, $values) as $item)
+		{
+			$itemView = $item->query['view'] ?? '';
+			$filtered = (int) $item->getParams()->get('catid', 0) > 1;
+
+			if ($itemView === $preferred)
 			{
-				$menuId = $menuItem->query['id'] ?? 0;
-
-				if ($menuView == $view && $menuId == (int) $query['id'])
-				{
-					unset($query['id']);
-				}
-				else
-				{
-					$segments[] = $view;
-				}
+				$rank = $filtered ? 1 : 0;
 			}
-			elseif (isset($query['catid']))
+			elseif ($itemView === 'sermons')
 			{
-				$menuCatid = ($menuItem) ? $menuItem->getParams()->get('catid') : null;
-
-				if ($menuView == $view && $menuCatid == (int) $query['catid'])
-				{
-					unset($query['catid']);
-				}
-				else
-				{
-					$segments[] = $view;
-				}
+				$rank = $filtered ? 3 : 2;
 			}
 			else
 			{
-				if ($view !== $menuView)
-				{
-					$segments[] = $view;
-				}
+				$rank = 4;
 			}
-		}
-		else
-		{
-			// Get view from Itemid
-			if (isset($menuItem->query['view']))
+
+			if ($rank < $bestRank)
 			{
-				$view = $menuItem->query['view'];
+				$best     = (int) $item->id;
+				$bestRank = $rank;
 			}
 		}
 
+		return $best;
+	}
+
+	/**
+	 * Build the route
+	 *
+	 * @param   array  &$query  URL arguments
+	 *
+	 * @return  array
+	 */
+	public function build(&$query)
+	{
+		// Tasks: /download/mp3/12, /serie_download/3
 		if (isset($query['task']))
 		{
-			$exclude = array(
-				'frontendupload.add', 'frontendupload.edit',
-				'serieform.add', 'serieform.edit',
-				'speakerform.add', 'speakerform.edit',
-			);
+			unset($query['view']);
 
-			if (!in_array($query['task'], $exclude))
+			if (!in_array($query['task'], self::EXCLUDED_TASKS, true))
 			{
-				$segments[] = str_replace('.', '_', $query['task']);
+				$segments = array(str_replace('.', '_', $query['task']));
 
 				if (isset($query['type']))
 				{
 					$segments[] = $query['type'];
-					unset($query['type']);
 				}
-				unset($query['task']);
-			}
-		}
 
-		if (isset($query['id']))
-		{
-			// Make sure we have the id and the alias
-			if ($view == 'sermon'
-				|| $view == 'serie'
-				|| $view == 'speaker'
-			)
-			{
-				if (!str_contains($query['id'], ':'))
+				if (isset($query['id']))
 				{
-					$db      = Factory::getDbo();
-					$dbQuery = $db->createQuery()
-						->select('alias')
-						->from('#__sermon_' . $view . 's')
-						->where('id = ' . (int) $query['id']);
-					$db->setQuery($dbQuery);
-					$alias       = $db->loadResult();
-					$query['id'] = $query['id'] . ':' . $alias;
+					$segments[] = (int) $query['id'];
 				}
+
+				unset($query['task'], $query['type'], $query['id']);
+
+				return array_map('strval', $segments);
 			}
 
-			$segments[] = $query['id'];
-			unset($query['id']);
+			return parent::build($query);
 		}
 
+		$view     = $query['view'] ?? '';
+		$segments = null;
+
+		// List view on a menu item of the same view: the menu's category filter decides
+		if (in_array($view, self::LIST_VIEWS, true) && !empty($query['Itemid']))
+		{
+			$menuItem = $this->siteMenu->getItem((int) $query['Itemid']);
+
+			if ($menuItem && ($menuItem->query['view'] ?? '') === $view)
+			{
+				$menuCatid  = (int) $menuItem->getParams()->get('catid', 0);
+				$queryCatid = (int) ($query['catid'] ?? 0);
+
+				if ($menuCatid === $queryCatid || ($menuCatid < 2 && $queryCatid < 2))
+				{
+					// Menu item already shows exactly this list
+					unset($query['catid']);
+				}
+				else
+				{
+					// Different category: keep the view segment (/menü/sermons?catid=3)
+					$segments = array($view);
+					unset($query['view']);
+				}
+			}
+		}
+
+		if ($segments === null)
+		{
+			$segments = parent::build($query);
+		}
+
+		// The rules did not consume the view (no matching menu item): fall back to /view[/id-alias]
+		if (isset($query['view']))
+		{
+			$segments[] = $query['view'];
+			unset($query['view']);
+
+			if (isset(self::ID_VIEWS[$view]) && isset($query['id']))
+			{
+				$segments[] = str_replace(':', '-', (string) current($this->getAliasSegment(self::ID_VIEWS[$view], $query['id'])));
+				unset($query['id']);
+			}
+		}
+
+		// catid of item links is only used to find the menu item
+		if (isset(self::ID_VIEWS[$view]))
+		{
+			unset($query['catid']);
+		}
+
+		// Archive / date segments
 		if (isset($query['state']))
 		{
 			if ($query['state'] == 2)
@@ -181,248 +358,251 @@ class Router extends RouterBase
 			unset($query['month']);
 		}
 
-		if (($view == 'speaker') && isset($query['layout']))
+		if ($view === 'speaker' && isset($query['layout']))
 		{
 			$segments[] = $query['layout'];
 			unset($query['layout']);
 		}
 
-		if (($view == 'sitemap' || $view == 'feed') && !isset($query['format']))
+		if (($view === 'sitemap' || $view === 'feed') && !isset($query['format']) && $this->siteApp->get('sef_suffix'))
 		{
-			if ($app->get('sef_suffix'))
-			{
-				$query['format'] = 'raw';
-			}
+			$query['format'] = 'raw';
 		}
 
-		foreach ($segments as &$segment)
-		{
-			$segment = str_replace(':', '-', $segment);
-		}
-
-		return $segments;
+		return array_map(
+			static fn ($segment) => str_replace(':', '-', (string) $segment),
+			$segments
+		);
 	}
 
 	/**
-	 * Parse the segments of a URL.
+	 * Parse the route
 	 *
-	 * @param   array &$segments The segments of the URL to parse.
+	 * @param   array  &$segments  Segments
 	 *
-	 * @return  array  The URL attributes to be used by the application.
-	 *
-	 * @since   5.1.2
+	 * @return  array
 	 */
 	public function parse(&$segments)
 	{
+		$segments = array_values($segments);
+		$first    = $segments[0] ?? '';
+
+		// Tasks
+		if (isset(self::TASKS[$first]))
+		{
+			array_shift($segments);
+			$vars = array('task' => self::TASKS[$first]);
+
+			if ($first === 'download' && $segments)
+			{
+				$vars['type'] = array_shift($segments);
+			}
+
+			if (in_array($first, array('download', 'serie_download'), true) && $segments)
+			{
+				$vars['id'] = (int) array_shift($segments);
+			}
+
+			return $vars;
+		}
+
 		$vars = array();
 
-		switch ($segments[0])
+		// Legacy URLs (/sermon/12-alias, /sermons/archive/2024, /scripture, ...)
+		if (!$this->parseLegacy($segments, $vars))
 		{
-			case 'series':
-				unset($segments[0]);
-				$vars['view'] = 'series';
-				break;
-			case 'serie':
-				unset($segments[0]);
-				$vars['view'] = 'serie';
-				$id           = explode(':', $segments[1]);
-				$vars['id']   = (int) $id[0];
-				unset($segments[1]);
+			$vars = parent::parse($segments);
+		}
 
-				if (isset($segments[2]) && $segments[2])
-				{
-					$vars['year'] = (int) $segments[2];
-					unset($segments[2]);
-				}
+		$this->parseExtras($segments, $vars);
 
-				if (isset($segments[3]) && $segments[3])
-				{
-					$vars['month'] = (int) $segments[3];
-					unset($segments[3]);
-				}
-				break;
-			case 'sermons':
-				unset($segments[0]);
-				$vars['view'] = 'sermons';
+		return $vars;
+	}
 
-				if (isset($segments[1]) && $segments[1] == 'archive')
-				{
-					$vars['state'] = 2;
-					unset($segments[1]);
+	/**
+	 * @param   array  &$segments  Segments
+	 * @param   array  &$vars      Variables
+	 *
+	 * @return  boolean  True if the segments started with a view name
+	 */
+	private function parseLegacy(array &$segments, array &$vars): bool
+	{
+		$first = $segments[0] ?? '';
 
-					if (isset($segments[2]) && $segments[2])
-					{
-						$vars['year'] = (int) $segments[2];
-						unset($segments[2]);
-					}
+		if (in_array($first, self::LIST_VIEWS, true) || in_array($first, self::SIMPLE_VIEWS, true))
+		{
+			$vars['view'] = array_shift($segments);
 
-					if (isset($segments[3]) && $segments[3])
-					{
-						$vars['month'] = (int) $segments[3];
-						unset($segments[3]);
-					}
-				}
-				else
-				{
-					if (isset($segments[1]) && $segments[1])
-					{
-						$vars['year'] = (int) $segments[1];
-						unset($segments[1]);
-					}
-
-					if (isset($segments[2]) && $segments[2])
-					{
-						$vars['month'] = (int) $segments[2];
-						unset($segments[2]);
-					}
-				}
-
-				break;
-			case 'sermon':
-				unset($segments[0]);
-
-				$vars['view'] = 'sermon';
-				$id           = explode('-', $segments[1]);
-				$vars['id']   = (int) $id[0];
-				unset($segments[1]);
-
-				if (isset($segments[2]))
-				{
-					$vars['layout'] = $segments[2];
-					unset($segments[2]);
-				}
-
-				break;
-			case 'speakers':
-				unset($segments[0]);
-				$vars['view'] = 'speakers';
-				break;
-			case 'speaker':
-				unset($segments[0]);
-				$vars['view'] = 'speaker';
-				$id           = explode(':', $segments[1]);
-				$vars['id']   = (int) $id[0];
-				unset($segments[1]);
-
-				if (isset($segments[2]) && is_numeric($segments[2]))
-				{
-					if ($segments[2])
-					{
-						$vars['year'] = (int) $segments[2];
-						unset($segments[2]);
-					}
-
-					if (isset($segments[3]) && $segments[3])
-					{
-						$vars['month'] = (int) $segments[3];
-						unset($segments[3]);
-					}
-
-					if (isset($segments[4]))
-					{
-						$vars['layout'] = $segments[4];
-						unset($segments[4]);
-					}
-				}
-				else
-				{
-					if (isset($segments[2]))
-					{
-						$vars['layout'] = $segments[2];
-						unset($segments[2]);
-					}
-				}
-				break;
-			case 'frontendupload':
-				unset($segments[0]);
-				$vars['view'] = 'frontendupload';
-				break;
-			case 'serieform':
-				unset($segments[0]);
-				$vars['view'] = 'serieform';
-				break;
-			case 'speakerform':
-				unset($segments[0]);
-				$vars['view'] = 'speakerform';
-				break;
-			case 'feed':
-				unset($segments[0]);
-				$vars['view']   = 'feed';
+			if ($vars['view'] === 'feed' || $vars['view'] === 'sitemap')
+			{
 				$vars['format'] = 'raw';
-				break;
-			case 'sitemap':
-				unset($segments[0]);
-				$vars['view']   = 'sitemap';
-				$vars['format'] = 'raw';
-				break;
-			case 'serie_download':
-				unset($segments[0]);
-				$vars['task'] = 'serie.download';
-				$id           = explode(':', $segments[1]);
-				$vars['id']   = (int) $id[0];
-				unset($segments[1]);
-				break;
-			case 'download':
-				unset($segments[0]);
-				$vars['task'] = 'download';
-				$vars['type'] = $segments[1];
-				$id           = explode(':', $segments[2]);
-				$vars['id']   = (int) $id[0];
-				unset($segments[1]);
-				unset($segments[2]);
-				break;
-			case 'frontendupload_edit':
-				unset($segments[0]);
-				$vars['task'] = 'frontendupload.edit';
-				break;
-			case 'frontendupload_add':
-				unset($segments[0]);
-				$vars['task'] = 'frontendupload.add';
-				break;
-			case 'serieform_edit':
-				unset($segments[0]);
-				$vars['task'] = 'serieform.edit';
-				break;
-			case 'serieform_add':
-				unset($segments[0]);
-				$vars['task'] = 'serieform.add';
-				break;
-			case 'speakerform_edit':
-				unset($segments[0]);
-				$vars['task'] = 'speakerform.edit';
-				break;
-			case 'speakerform_add':
-				unset($segments[0]);
-				$vars['task'] = 'speakerform.add';
-				break;
-			case 'scripture':
-				unset($segments[0]);
-				$vars['view'] = 'scripture';
-				break;
-			case 'close':
-				unset($segments[0]);
-				$vars['view'] = 'close';
-				break;
+			}
+
+			return true;
+		}
+
+		if (isset(self::ID_VIEWS[$first]) && isset($segments[1]) && preg_match('/^(\d+)(-|$)/', $segments[1], $m))
+		{
+			$vars['view'] = $first;
+			$vars['id']   = (int) $m[1];
+			array_splice($segments, 0, 2);
+
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Handles [archive/][year/[month/]][layout]
+	 *
+	 * @param   array  &$segments  Remaining segments
+	 * @param   array  &$vars      Variables
+	 *
+	 * @return  void
+	 */
+	private function parseExtras(array &$segments, array &$vars): void
+	{
+		$view = $vars['view'] ?? '';
+
+		if (($segments[0] ?? '') === 'archive')
+		{
+			$vars['state'] = 2;
+			array_shift($segments);
 		}
 
 		if (isset($segments[0]) && is_numeric($segments[0]))
 		{
-			if ($segments[0])
+			if ((int) $segments[0])
 			{
 				$vars['year'] = (int) $segments[0];
 			}
-			unset($segments[0]);
 
-			if (isset($segments[1]) && is_numeric($segments[1]))
+			array_shift($segments);
+
+			if (isset($segments[0]) && is_numeric($segments[0]))
 			{
-				if ($segments[1])
+				if ((int) $segments[0])
 				{
-					$vars['month'] = (int) $segments[1];
+					$vars['month'] = (int) $segments[0];
 				}
-				unset($segments[1]);
+
+				array_shift($segments);
 			}
 		}
 
-		return $vars;
+		if (($view === 'speaker' || $view === 'sermon') && isset($segments[0]) && !is_numeric($segments[0]))
+		{
+			$vars['layout'] = array_shift($segments);
+		}
+	}
+
+	/**
+	 * @param   string  $table  Table name
+	 * @param   mixed   $id     ID (may contain ":alias")
+	 *
+	 * @return  array  [id => "id:alias"]
+	 */
+	private function getAliasSegment(string $table, $id): array
+	{
+		$id  = (int) $id;
+		$key = $table . '.' . $id;
+
+		if (!isset($this->aliasCache[$key]))
+		{
+			$query = $this->db->createQuery()
+				->select($this->db->quoteName('alias'))
+				->from($this->db->quoteName($table))
+				->where($this->db->quoteName('id') . ' = :id')
+				->bind(':id', $id, ParameterType::INTEGER);
+
+			$this->aliasCache[$key] = (string) $this->db->setQuery($query)->loadResult();
+		}
+
+		return array($id => $id . ':' . $this->aliasCache[$key]);
+	}
+
+	/**
+	 * Segments must look like "12-alias". Pure numbers are years/months and not IDs.
+	 *
+	 * @param   string  $segment  Segment
+	 *
+	 * @return  integer|false
+	 */
+	private function getIdFromSegment($segment)
+	{
+		return preg_match('/^(\d+)-/', (string) $segment, $m) ? (int) $m[1] : false;
+	}
+
+	/**
+	 * Find the menu item of a category (or its closest parent category).
+	 *
+	 * @param   array  $query  Query
+	 *
+	 * @return  integer|null
+	 */
+	private function findCategoryMenuItem(array $query): ?int
+	{
+		$view = $query['view'] ?? '';
+
+		if (!isset(self::CATEGORY_VIEWS[$view]) || (int) ($query['catid'] ?? 0) < 2)
+		{
+			return null;
+		}
+
+		[$listView, $table, $section] = self::CATEGORY_VIEWS[$view];
+
+		$catid    = (int) $query['catid'];
+		$language = $query['lang'] ?? '*';
+		$cacheKey = $language . '.' . $listView;
+
+		if (!isset($this->categoryMenuCache[$cacheKey]))
+		{
+			$attributes = array('component_id');
+			$values     = array(ComponentHelper::getComponent('com_sermonspeaker')->id);
+
+			if ($language !== '*')
+			{
+				$attributes[] = 'language';
+				$values[]     = array($language, '*');
+			}
+
+			$byCat = array();
+
+			foreach ($this->siteMenu->getItems($attributes, $values) as $item)
+			{
+				if (($item->query['view'] ?? '') === $listView)
+				{
+					$byCat[(int) $item->getParams()->get('catid', 0)][] = $item->id;
+				}
+			}
+
+			$this->categoryMenuCache[$cacheKey] = $byCat;
+		}
+
+		$byCat = $this->categoryMenuCache[$cacheKey];
+
+		// Category itself first, then its parents
+		$ids      = array($catid);
+		$category = $this->siteApp->bootComponent('sermonspeaker')
+			->getCategory(array('table' => $table), $section)
+			->get($catid);
+
+		if ($category)
+		{
+			$ids = array_map('intval', array_reverse($category->getPath()));
+		}
+
+		$active = $this->siteMenu->getActive();
+
+		foreach ($ids as $id)
+		{
+			if ($id > 1 && isset($byCat[$id]))
+			{
+				return ($active && in_array($active->id, $byCat[$id])) ? (int) $active->id : (int) $byCat[$id][0];
+			}
+		}
+
+		return null;
 	}
 }
