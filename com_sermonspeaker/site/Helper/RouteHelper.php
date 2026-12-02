@@ -107,6 +107,18 @@ abstract class RouteHelper
 	}
 
 	/**
+	 * Get Categories Route (overview of the sermon categories)
+	 *
+	 * @param   int|string  $language  Language tag
+	 *
+	 * @return string URL
+	 */
+	public static function getCategoriesRoute($language = 0)
+	{
+		return self::buildLink('categories', 0, 0, $language);
+	}
+
+	/**
 	 * Get the category route. Proxy for category finder plugin
 	 *
 	 * @param   integer  $catid     The category ID.
