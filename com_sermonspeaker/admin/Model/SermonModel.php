@@ -74,7 +74,7 @@ class SermonModel extends AdminModel
 	public function delete(&$pks)
 	{
 		// Initialise variables.
-		$pks = (array) $pks;
+		$pks   = (array) $pks;
 		$table = $this->getTable();
 		$db    = $this->getDbo();
 
@@ -695,10 +695,10 @@ class SermonModel extends AdminModel
 			// Pre-select some filters (Status, Category, Language, Podcast) in edit form if those have been selected in Sermon Manager: Sermons
 			if ($this->getState('sermon.id') == 0)
 			{
-				$filters = (array) $app->getUserState('com_sermonspeaker.sermons.filter');
-				$data->state = $jinput->getInt('state', ((isset($filters['state']) && $filters['state'] !== '') ? $filters['state'] : null));
-				$data->podcast = $jinput->getInt('podcast', ((isset($filters['podcast']) && $filters['podcast'] !== '') ? $filters['podcast'] : null));
-				$data->catid = $jinput->getInt('catid', (!empty($filters['category_id']) ? $filters['category_id'] : null));
+				$filters        = (array) $app->getUserState('com_sermonspeaker.sermons.filter');
+				$data->state    = $jinput->getInt('state', ((isset($filters['state']) && $filters['state'] !== '') ? $filters['state'] : null));
+				$data->podcast  = $jinput->getInt('podcast', ((isset($filters['podcast']) && $filters['podcast'] !== '') ? $filters['podcast'] : null));
+				$data->catid    = $jinput->getInt('catid', (!empty($filters['category_id']) ? $filters['category_id'] : null));
 				$data->language = $jinput->getString('language', (!empty($filters['language']) ? $filters['language'] : null));
 			}
 		}
@@ -825,8 +825,8 @@ class SermonModel extends AdminModel
 	 *
 	 * @return  Table  A Table object
 	 *
-	 * @since   3.0
 	 * @throws  \Exception
+	 * @since   3.0
 	 */
 	public function getTable($name = 'Sermon', $prefix = 'Administrator', $options = array())
 	{
@@ -865,6 +865,8 @@ class SermonModel extends AdminModel
 			}
 		}
 
+		$table->audiofilesize = $table->audiofilesize ?: '0';
+
 		if (!$table->videofilesize && $table->videofile)
 		{
 			if (!parse_url($table->videofile, PHP_URL_SCHEME))
@@ -872,6 +874,8 @@ class SermonModel extends AdminModel
 				$table->videofilesize = filesize(JPATH_SITE . '/' . trim($table->videofile, '/'));
 			}
 		}
+
+		$table->videofilesize = $table->videofilesize ?: '0';
 
 		$time_arr = explode(':', $table->sermon_time);
 
