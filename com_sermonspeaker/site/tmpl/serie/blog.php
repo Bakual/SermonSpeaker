@@ -59,31 +59,6 @@ $player     = SermonspeakerHelper::getPlayer($this->items);
 					<?php foreach ($this->items as $i => $item) : ?>
 						<div id="sermon<?php echo $i; ?>"
 							 class="<?php echo ($item->state) ? '' : 'system-unpublished '; ?>sermon-item">
-							<div class="btn-group pull-right">
-								<a class="btn dropdown-toggle" data-bs-toggle="dropdown" href="#">
-									<i class="icon-cog"></i>
-									<span class="caret"></span>
-								</a>
-								<ul class="dropdown-menu">
-									<?php if ($playerid = !empty($player->id) ? $player->id : '') : ?>
-										<li class="play-icon"><?php echo HTMLHelper::_('sermonspeakericon.play', $item, $this->params, array('index' => $i, 'playerid' => $playerid)); ?></li>
-									<?php endif; ?>
-									<?php
-									if (in_array('serie:download', $this->columns)) :
-										if ($item->audiofile) : ?>
-											<li class="download-icon"><?php echo HTMLHelper::_('sermonspeakericon.download', $item, $this->params, array('type' => 'audio')); ?></li>
-										<?php endif;
-
-										if ($item->videofile) : ?>
-											<li class="download-icon"><?php echo HTMLHelper::_('sermonspeakericon.download', $item, $this->params, array('type' => 'video')); ?></li>
-										<?php endif;
-									endif; ?>
-									<?php
-									if ($canEdit or ($canEditOwn and ($user->id == $item->created_by))) : ?>
-										<li class="edit-icon"><?php echo HTMLHelper::_('sermonspeakericon.edit', $item, $this->params, array('type' => 'sermon')); ?></li>
-									<?php endif; ?>
-								</ul>
-							</div>
 							<div class="page-header">
 								<h2><?php echo SermonspeakerHelper::insertSermonTitle($i, $item, $player, false); ?></h2>
 								<?php echo LayoutHelper::render('blocks.state_info', array('item' => $item, 'show' => $showState)); ?>
@@ -96,6 +71,13 @@ $player     = SermonspeakerHelper::getPlayer($this->items);
 								<?php endif; ?>
 							</div>
 
+							<?php if ($canEdit or ($canEditOwn and ($user->id == $item->created_by))) : ?>
+								<div class="icons">
+									<div class="float-end">
+										<?php echo HTMLHelper::_('sermonspeakericon.edit', $item, $this->params, array('type' => 'sermon')); ?>
+									</div>
+								</div>
+							<?php endif; ?>
 							<?php echo $item->event->afterDisplayTitle; ?>
 
 							<?php if ($picture = SermonspeakerHelper::insertPicture($item)) : ?>
@@ -163,6 +145,33 @@ $player     = SermonspeakerHelper::getPlayer($this->items);
 												<?php echo SermonspeakerHelper::insertAddfile($item->addfile, $item->addfileDesc); ?>
 											</div>
 										</dd>
+									<?php endif; ?>
+									<?php if ($playerid = !empty($player->id) ? $player->id : '') : ?>
+										<dd>
+											<div class="ss-sermondetail-info">
+												<?php echo HTMLHelper::_('sermonspeakericon.play', $item, $this->params, array('index' => $i, 'playerid' => $playerid)); ?>
+											</div>
+										</dd>
+									<?php endif; ?>
+									<?php
+									if (in_array('serie:download', $this->columns)) :
+										if ($item->audiofile) : ?>
+											<dd>
+												<div class="ss-sermondetail-info">
+													<span class="icon-download"></span>
+													<?php echo HTMLHelper::_('sermonspeakericon.download', $item, $this->params, array('type' => 'audio', 'hideIcon' => true)); ?>
+												</div>
+											</dd>
+										<?php endif;
+
+										if ($item->videofile) : ?>
+											<dd>
+												<div class="ss-sermondetail-info">
+													<span class="download-icon"></span>
+													<?php echo HTMLHelper::_('sermonspeakericon.download', $item, $this->params, array('type' => 'video', 'hideIcon' => true)); ?>
+												</div>
+											</dd>
+										<?php endif; ?>
 									<?php endif; ?>
 								</dl>
 							</div>
