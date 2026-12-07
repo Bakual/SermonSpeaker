@@ -184,7 +184,6 @@ $this->getDocument()->addScriptDeclaration("window.onload = function() {
 											<?php if ($playerid = !empty($player->id) ? $player->id : '') : ?>
 												<dd>
 													<div class="ss-sermondetail-info">
-														<span class="icon-play"></span>
 														<?php echo HTMLHelper::_('sermonspeakericon.play', $item, $this->params, array('index' => $i, 'playerid' => $playerid)); ?>
 													</div>
 												</dd>
