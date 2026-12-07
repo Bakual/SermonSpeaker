@@ -27,7 +27,7 @@
 				label="JGLOBAL_CHOOSE_CATEGORY_LABEL"
 				description="JGLOBAL_CHOOSE_CATEGORY_DESC"
 				extension="com_sermonspeaker.sermons"
-				required="true"
+				show_root="true"
 			/>
 
 			<field
