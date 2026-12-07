@@ -97,6 +97,8 @@ class Router extends RouterView
 
 	private array $categoryMenuCache = [];
 
+	private array $itemMenuCache = [];
+
 	/**
 	 * @param   SiteApplication               $app              Application
 	 * @param   AbstractMenu                  $menu             Menu
@@ -179,7 +181,10 @@ class Router extends RouterView
 			unset($query['view']);
 		}
 
-		$categoryItemId = empty($query['Itemid']) ? $this->findCategoryMenuItem($query) : null;
+		// 1. menu item of exactly this sermon/serie/speaker, 2. menu item of its category
+		$categoryItemId = empty($query['Itemid'])
+			? ($this->findItemMenuItem($query) ?? $this->findCategoryMenuItem($query))
+			: null;
 
 		if ($categoryItemId)
 		{
@@ -564,6 +569,62 @@ class Router extends RouterView
 	private function getIdFromSegment($segment)
 	{
 		return preg_match('/^(\d+)-/', (string) $segment, $m) ? (int) $m[1] : false;
+	}
+
+	/**
+	 * Find a menu item that shows exactly this sermon/serie/speaker (menu query: view + id).
+	 *
+	 * @param   array  $query  Query
+	 *
+	 * @return  integer|null
+	 */
+	private function findItemMenuItem(array $query): ?int
+	{
+		$view = $query['view'] ?? '';
+
+		if (!isset(self::ID_VIEWS[$view]) || empty($query['id']))
+		{
+			return null;
+		}
+
+		$language = $query['lang'] ?? '*';
+
+		if (!isset($this->itemMenuCache[$language]))
+		{
+			$attributes = array('component_id');
+			$values     = array(ComponentHelper::getComponent('com_sermonspeaker')->id);
+
+			if ($language !== '*')
+			{
+				$attributes[] = 'language';
+				$values[]     = array($language, '*');
+			}
+
+			$map = array();
+
+			foreach ($this->siteMenu->getItems($attributes, $values) as $item)
+			{
+				$itemView = $item->query['view'] ?? '';
+
+				if (isset(self::ID_VIEWS[$itemView]) && !empty($item->query['id']))
+				{
+					$map[$itemView][(int) $item->query['id']][] = (int) $item->id;
+				}
+			}
+
+			$this->itemMenuCache[$language] = $map;
+		}
+
+		$matches = $this->itemMenuCache[$language][$view][(int) $query['id']] ?? array();
+
+		if (!$matches)
+		{
+			return null;
+		}
+
+		$active = $this->siteMenu->getActive();
+
+		return ($active && in_array((int) $active->id, $matches, true)) ? (int) $active->id : $matches[0];
 	}
 
 	/**
