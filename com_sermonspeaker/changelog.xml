@@ -3,6 +3,28 @@
 	<changelog>
 		<element>com_sermonspeaker</element>
 		<type>component</type>
+		<version>7.1.6</version>
+		<security>
+		</security>
+		<fix>
+			<item>Don't show an error when the filesize of the audio oder video can't be determined. Store 0 instead.</item>
+			<item>Fixing Versioning by correcting content types for version history and tags.</item>
+		</fix>
+		<language>
+		</language>
+		<addition>
+		</addition>
+		<change>
+			<item>Rewrote the router (responsible for building and parsing the urls) to the new Joomla way. Hopefully it fixes more things than it breaks.</item>
+		</change>
+		<remove>
+		</remove>
+		<note>
+		</note>
+	</changelog>
+	<changelog>
+		<element>com_sermonspeaker</element>
+		<type>component</type>
 		<version>7.1.5</version>
 		<security>
 		</security>
