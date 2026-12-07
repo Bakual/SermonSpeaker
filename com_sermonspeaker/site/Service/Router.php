@@ -99,6 +99,8 @@ class Router extends RouterView
 
 	private array $itemMenuCache = [];
 
+	private array $seriesIdCache = [];
+
 	/**
 	 * @param   SiteApplication               $app              Application
 	 * @param   AbstractMenu                  $menu             Menu
@@ -572,23 +574,14 @@ class Router extends RouterView
 	}
 
 	/**
-	 * Find a menu item that shows exactly this sermon/serie/speaker (menu query: view + id).
+	 * Menu items showing exactly one sermon/serie/speaker (menu query: view + id).
 	 *
-	 * @param   array  $query  Query
+	 * @param   string  $language  Language code or '*'
 	 *
-	 * @return  integer|null
+	 * @return  array  [view][id] => list of menu item IDs
 	 */
-	private function findItemMenuItem(array $query): ?int
+	private function getItemMenuMap(string $language): array
 	{
-		$view = $query['view'] ?? '';
-
-		if (!isset(self::ID_VIEWS[$view]) || empty($query['id']))
-		{
-			return null;
-		}
-
-		$language = $query['lang'] ?? '*';
-
 		if (!isset($this->itemMenuCache[$language]))
 		{
 			$attributes = array('component_id');
@@ -615,8 +608,16 @@ class Router extends RouterView
 			$this->itemMenuCache[$language] = $map;
 		}
 
-		$matches = $this->itemMenuCache[$language][$view][(int) $query['id']] ?? array();
+		return $this->itemMenuCache[$language];
+	}
 
+	/**
+	 * @param   int[]  $matches  Menu item IDs
+	 *
+	 * @return  integer|null  The active one if it is part of the matches, else the first
+	 */
+	private function pickMenuItem(array $matches): ?int
+	{
 		if (!$matches)
 		{
 			return null;
@@ -625,6 +626,60 @@ class Router extends RouterView
 		$active = $this->siteMenu->getActive();
 
 		return ($active && in_array((int) $active->id, $matches, true)) ? (int) $active->id : $matches[0];
+	}
+
+	/**
+	 * Find a menu item that shows exactly this sermon/serie/speaker.
+	 * For a sermon without its own menu item: the menu item of its serie.
+	 *
+	 * @param   array  $query  Query
+	 *
+	 * @return  integer|null
+	 */
+	private function findItemMenuItem(array $query): ?int
+	{
+		$view = $query['view'] ?? '';
+
+		if (!isset(self::ID_VIEWS[$view]) || empty($query['id']))
+		{
+			return null;
+		}
+
+		$id  = (int) $query['id'];
+		$map = $this->getItemMenuMap($query['lang'] ?? '*');
+
+		if ($match = $this->pickMenuItem($map[$view][$id] ?? array()))
+		{
+			return $match;
+		}
+
+		if ($view === 'sermon' && !empty($map['serie']) && ($seriesId = $this->getSermonSeriesId($id)))
+		{
+			return $this->pickMenuItem($map['serie'][$seriesId] ?? array());
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param   int  $id  Sermon ID
+	 *
+	 * @return  integer  Series ID, 0 if none
+	 */
+	private function getSermonSeriesId(int $id): int
+	{
+		if (!isset($this->seriesIdCache[$id]))
+		{
+			$query = $this->db->createQuery()
+				->select($this->db->quoteName('series_id'))
+				->from($this->db->quoteName(self::ID_VIEWS['sermon']))
+				->where($this->db->quoteName('id') . ' = :id')
+				->bind(':id', $id, ParameterType::INTEGER);
+
+			$this->seriesIdCache[$id] = (int) $this->db->setQuery($query)->loadResult();
+		}
+
+		return $this->seriesIdCache[$id];
 	}
 
 	/**
