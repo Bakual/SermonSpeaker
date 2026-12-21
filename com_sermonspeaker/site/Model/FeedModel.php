@@ -11,6 +11,7 @@ namespace Sermonspeaker\Component\Sermonspeaker\Site\Model;
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
+use Joomla\Database\ParameterType;
 use Sermonspeaker\Component\Sermonspeaker\Administrator\Helper\SermonspeakerHelper;
 
 defined('_JEXEC') or die();
@@ -27,6 +28,8 @@ class FeedModel extends BaseDatabaseModel
 	 *
 	 * @return  mixed  array of objects
 	 *
+	 * @throws \DateInvalidTimeZoneException
+	 * @throws \DateMalformedStringException
 	 * @since ?
 	 */
 	function getData()
@@ -100,15 +103,17 @@ class FeedModel extends BaseDatabaseModel
 		}
 
 		// Series filter
-		if ($series = $params->get('series_filter', 0))
+		if ($series = (int) $params->get('series_filter', 0))
 		{
-			$query->where('sermons.series_id = ' . (int) $series);
+			$query->where($db->quoteName('sermons.series_id') . ' = :seriesId')
+				->bind(':seriesId', $series, ParameterType::INTEGER);
 		}
 
 		// Speakers filter
-		if ($speaker = $params->get('speaker_filter', 0))
+		if ($speaker = (int) $params->get('speaker_filter', 0))
 		{
-			$query->where('sermons.speaker_id = ' . (int) $speaker);
+			$query->where($db->quoteName('sermons.speaker_id') . ' = :speakerId')
+				->bind(':speakerId', $speaker, ParameterType::INTEGER);
 		}
 
 		// Filter by start and end dates.
@@ -118,6 +123,22 @@ class FeedModel extends BaseDatabaseModel
 		$query->where('(sermons.publish_down IS NULL OR sermons.publish_down >= :publishDown)');
 		$query->bind(':publishUp', $nowDate);
 		$query->bind(':publishDown', $nowDate);
+
+		// Only sermons from current date
+		if ($params->get('current_date', 0))
+		{
+			$tz  = new \DateTimeZone(Factory::getApplication()->get('offset', 'UTC'));
+			$utc = new \DateTimeZone('UTC');
+
+			$today    = new \DateTimeImmutable('today', $tz);
+			$dayStart = $today->setTimezone($utc)->format($db->getDateFormat());
+			$dayEnd   = $today->modify('+1 day')->setTimezone($utc)->format($db->getDateFormat());
+
+			$query->where($db->quoteName('sermons.sermon_date') . ' >= :dayStart')
+				->where($db->quoteName('sermons.sermon_date') . ' < :dayEnd')
+				->bind(':dayStart', $dayStart)
+				->bind(':dayEnd', $dayEnd);
+		}
 
 		// Filter by type
 		$feedtype = $jinput->get('type', 'auto');
