@@ -130,7 +130,8 @@ CREATE TABLE `#__sermon_sermons`
     KEY `idx_language` (`language`),
     KEY `idx_alias` (`alias`(191)),
     KEY `idx_speaker_id` (`speaker_id`),
-    KEY `idx_series_id` (`series_id`)
+    KEY `idx_series_id` (`series_id`),
+    KEY `idx_sermon_date` (`sermon_date`)
 ) ENGINE = InnoDB
   AUTO_INCREMENT = 0
   DEFAULT CHARSET = utf8mb4
