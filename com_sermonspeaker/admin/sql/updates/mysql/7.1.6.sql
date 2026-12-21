@@ -1,4 +1,3 @@
--- Fuer sql/updates/mysql/<neue-version>.sql
 -- UPDATE statt DELETE+INSERT, damit type_id (ucm_content, Tag-Mapping) erhalten bleibt.
 UPDATE `#__content_types`
 SET `table`                   = '{"special":{"dbtable":"#__sermon_sermons","key":"id","type":"SermonTable","prefix":"Sermonspeaker\\\\Component\\\\Sermonspeaker\\\\Administrator\\\\Table\\\\","config":"array()"}}',
