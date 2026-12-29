@@ -113,6 +113,7 @@ endif; ?>
 			<link><?php echo $this->make_xml_safe($link); ?></link>
 			<guid><?php echo Uri::root() . 'index.php?option=com_sermonspeaker&amp;view=sermon&amp;id=' . $item->id; ?></guid>
 			<dc:creator><?php echo $this->make_xml_safe($item->speaker_title); ?></dc:creator>
+			<podcast:person><?php echo $this->make_xml_safe($item->speaker_title); ?></podcast:person>
 			<description><?php echo $notes; ?></description>
 <?php $date = $item->sermon_date ?: $item->publish_up ?: $item->created; ?>
 			<pubDate><?php echo HTMLHelper::date($date, 'r'); ?></pubDate>
