@@ -47,7 +47,7 @@ class FeedModel extends BaseDatabaseModel
 
 		// Select required fields from the table.
 		$query->select('sermons.sermon_date, sermons.title, sermons.audiofile, sermons.videofile, sermons.notes');
-		$query->select('sermons.sermon_time, sermons.id, sermons.picture');
+		$query->select('sermons.sermon_time, sermons.id, sermons.picture, sermons.sermon_number, sermons.series_id');
 		$query->select('sermons.created, sermons.publish_up');
 		$query->select('sermons.catid, sermons.language');
 		$query->select('sermons.metadesc, sermons.metakey');
