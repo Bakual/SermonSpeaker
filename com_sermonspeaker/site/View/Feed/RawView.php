@@ -108,13 +108,14 @@ class RawView extends BaseHtmlView
 
 		if (!isset($cat_array[1]))
 		{
-			$tags = htmlspecialchars($cat_array[0]) . "\" />\n";
+			$tags = '<itunes:category text="' . htmlspecialchars($cat_array[0]) . "\" />\n";
 		}
 		else
+
 		{
-			$tags = htmlspecialchars($cat_array[0]) . "\">\n";
-			$tags .= '		<itunes:category text="' . htmlspecialchars($cat_array[1]) . "\" />\n";
-			$tags .= "	</itunes:category>\n";
+			$tags = '<itunes:category text="' . htmlspecialchars($cat_array[0]) . "\">\n";
+			$tags .= '			<itunes:category text="' . htmlspecialchars($cat_array[1]) . "\" />\n";
+			$tags .= "		</itunes:category>\n";
 		}
 
 		return $tags;
