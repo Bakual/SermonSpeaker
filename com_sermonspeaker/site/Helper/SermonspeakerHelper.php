@@ -673,7 +673,7 @@ class SermonspeakerHelper
 		switch ($ext)
 		{
 			case 'mp3':
-				$mime = 'audio/mp3';
+				$mime = 'audio/mpeg';
 				break;
 			case 'aac':
 				$mime = 'audio/aac';
