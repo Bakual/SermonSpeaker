@@ -124,24 +124,30 @@ class RawView extends BaseHtmlView
 	/**
 	 * Process notes
 	 *
-	 * @param   string  $text  notes
-	 * @param   string  $meta  meta description
+	 * @param   object  $item  The sermon
 	 *
 	 * @return  string  $tags  processed notes
 	 *
 	 * @since ?
 	 */
-	protected function getNotes($text, $meta = '')
+	protected function getNotes($item)
 	{
+		$text = $item->notes;
+
 		// If meta description is present, use that one over the notes field.
-		if ($meta)
+		if ($item->metadesc)
 		{
-			$text = $meta;
+			$text = $item->metadesc;
 		}
 
 		if ($this->params->get('prepare_content', 1))
 		{
 			$text = HTMLHelper::_('content.prepare', $text);
+		}
+
+		if ($this->params->get('feed_enhance_notes', 0))
+		{
+			$text = Text::sprintf('COM_SERMONSPEAKER_FEED_ENHANCE_NOTES_STRING', $item->speaker_title, $item->series_title) . ' &lt;br&gt; ' . $text;
 		}
 
 		$text = str_replace(array("\r", "\n", '  '), ' ', $this->make_xml_safe($text));

@@ -11,6 +11,7 @@ defined('_JEXEC') or die();
 
 use Joomla\CMS\Helper\MediaHelper;
 use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
 use Sermonspeaker\Component\Sermonspeaker\Site\Helper\RouteHelper;
@@ -100,9 +101,10 @@ endif; ?>
 
 <?php // Starting with items ?>
 <?php foreach ($this->items as $item) : ?>
-<?php	$notes = $this->getNotes($item->notes, $item->metadesc); ?>
+<?php	$notes = $this->getNotes($item); ?>
+<?php	$title = $params->get('feed_enhance_title',0) ? Text::sprintf('COM_SERMONSPEAKER_FEED_ENHANCE_TITLE_STRING', $item->title, $item->speaker_title) : $item->title; ?>
 		<item>
-			<title><?php echo $this->make_xml_safe($item->title); ?></title>
+			<title><?php echo $this->make_xml_safe($title); ?></title>
 			<podcast:season name="<?php echo $this->make_xml_safe($item->series_title); ?>"><?php echo $item->series_id; ?></podcast:season>
 <?php if ($this->params->get('use_sef', 1)) :
 	$uri = Uri::getInstance(Uri::root());

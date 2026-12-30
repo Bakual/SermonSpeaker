@@ -1127,6 +1127,28 @@
 		</field>
 
 		<field
+			name="feed_enhance_notes"
+			type="radio"
+			label="COM_SERMONSPEAKER_FIELD_FEED_ENHANCE_NOTES_LABEL"
+			description="COM_SERMONSPEAKER_FIELD_FEED_ENHANCE_NOTES_DESC"
+			layout="joomla.form.field.radio.switcher"
+		>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+
+		<field
+			name="feed_enhance_title"
+			type="radio"
+			label="COM_SERMONSPEAKER_FIELD_FEED_ENHANCE_TITLE_LABEL"
+			description="COM_SERMONSPEAKER_FIELD_FEED_ENHANCE_TITLE_DESC"
+			layout="joomla.form.field.radio.switcher"
+		>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+
+		<field
 			name="prepare_content"
 			type="radio"
 			label="COM_SERMONSPEAKER_FIELD_PREPARE_CONTENT_LABEL"
@@ -1233,6 +1255,16 @@
 			default=""
 			directory=""
 		/>
+
+		<field name="itType"
+			type="list"
+			label="COM_SERMONSPEAKER_PARAM_FEED_ITTYPE"
+			description="COM_SERMONSPEAKER_PARAM_FEED_ITTYPE_DESC"
+			default="episodic"
+		>
+			<option value="episodic">episodic</option>
+			<option value="serial">serial</option>
+		</field>
 
 		<field
 			name="itCategory1"

@@ -143,7 +143,7 @@
 				type="list"
 				label="COM_SERMONSPEAKER_PARAM_FEED_ITTYPE"
 				description="COM_SERMONSPEAKER_PARAM_FEED_ITTYPE_DESC"
-				default="episodic"
+				useglobal="true"
 			>
 				<option value="episodic">episodic</option>
 				<option value="serial">serial</option>
