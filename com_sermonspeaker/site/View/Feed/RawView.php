@@ -229,9 +229,12 @@ class RawView extends BaseHtmlView
 			else
 			{
 				// Internal link
-				// Fix for spaces in the filename
-				$path = str_replace(array(' ', '%20'), array('%20', '%20'), $file);
-				$path = trim($path, ' /');
+				// URL-encode each path segment, keep the slashes
+				$segments = explode('/', trim($file, '/'));
+				$path = implode('/', array_map(
+					fn ($segment) => rawurlencode(rawurldecode($segment)),
+					$segments
+				));
 
 				// Url to play
 				$enclosure['url'] = Uri::root() . $path;
