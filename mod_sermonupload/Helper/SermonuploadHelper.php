@@ -177,7 +177,7 @@ class SermonuploadHelper implements DatabaseAwareInterface
 
 		try
 		{
-			$mediaManager->createFile($pathinfo[0], $filename, $pathinfo[1] . $append, $file['tmp_name'],false);
+			$mediaManager->createFile($pathinfo[0], $filename, $pathinfo[1] . $append, file_get_contents($file['tmp_name']),false);
 
 			// "Translating" Adapter names for displaying upload path
 			$provider_adapter   = explode('-', $pathinfo[0]);
