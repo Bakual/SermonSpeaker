@@ -3,6 +3,31 @@
 	<changelog>
 		<element>com_sermonspeaker</element>
 		<type>component</type>
+		<version>7.1.7</version>
+		<security>
+		</security>
+		<fix>
+			<item>Corrected wrong MIME type for mp3 in feed.</item>
+			<item>Special characters in urls in a feed are now properly escaped.</item>
+		</fix>
+		<language>
+		</language>
+		<addition>
+			<item>Feed can be set to show only sermons from current date.</item>
+			<item>Feed supports now seasons (series).</item>
+			<item>Feed can now be set to either 'episodic' (default) or 'serial'.</item>
+			<item>Episode title and notes can now be optionally enhanced with speaker title and series title.</item>
+		</addition>
+		<change>
+		</change>
+		<remove>
+		</remove>
+		<note>
+		</note>
+	</changelog>
+	<changelog>
+		<element>com_sermonspeaker</element>
+		<type>component</type>
 		<version>7.1.6</version>
 		<security>
 		</security>

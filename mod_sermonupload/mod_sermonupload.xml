@@ -2,11 +2,11 @@
 <extension type="module" version="6.0.0" client="site" method="upgrade">
 	<name>MOD_SERMONUPLOAD</name>
 	<author>Thomas Hunziker</author>
-	<creationDate>2026-11-18</creationDate>
-	<copyright>© 2026</copyright>
+	<creationDate>2027-01-01</creationDate>
+	<copyright>© 2027</copyright>
 	<authorEmail>admin@sermonspeaker.net</authorEmail>
 	<authorUrl>http://www.sermonspeaker.net</authorUrl>
-	<version>7.1.0</version>
+	<version>7.1.1</version>
 	<license>http://www.gnu.org/licenses/gpl.html</license>
 	<description>MOD_SERMONUPLOAD_XML_DESCRIPTION</description>
 	<namespace path="">Sermonspeaker\Module\Sermonupload</namespace>
@@ -22,6 +22,7 @@
 	<media destination="mod_sermonupload" folder="media">
 		<folder>js</folder>
 	</media>
+	<changelogurl>https://www.sermonspeaker.net/update/mod_sermonupload-changelog.xml</changelogurl>
 	<updateservers>
 		<server type="extension" priority="1" name="SermonSpeaker.net">https://www.sermonspeaker.net/update/mod_sermonupload.xml</server>
 	</updateservers>

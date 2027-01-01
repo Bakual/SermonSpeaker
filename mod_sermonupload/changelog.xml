@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+	<changelog>
+		<element>mod_sermonupload</element>
+		<type>module</type>
+		<version>7.1.1</version>
+		<security>
+		</security>
+		<fix>
+			<item>File upload corrupted the file. Fixed now.</item>
+		</fix>
+		<language>
+		</language>
+		<addition>
+		</addition>
+		<change>
+		</change>
+		<remove>
+		</remove>
+		<note>
+		</note>
+	</changelog>
+</changelogs>
